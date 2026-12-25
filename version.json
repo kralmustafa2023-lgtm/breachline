@@ -5,6 +5,10 @@
   "apkSizeBytes": 229941443,
   "apkSizeMB": 219.3,
   "downloadUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/latest",
+  "windowsZipName": "BREACHLINE_v4.0_Windows.zip",
+  "windowsSizeBytes": 126633726,
+  "windowsSizeMB": 120.8,
+  "windowsDownloadUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/latest",
   "releaseUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/tag/v4.0.0",
   "relayUrl": "wss://breachline-online-23nzxgq42a-nw.a.run.app/ws"
 }

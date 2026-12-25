@@ -284,7 +284,7 @@ async function fetchLiveStats() {
   if (playersEl) playersEl.textContent = '0';
 }
 
-async function upgradeApkDownloadLinks() {
+async function upgradeDownloadLinks() {
   try {
     const res = await fetch('https://api.github.com/repos/kralmustafa2023-lgtm/breachline/releases/latest', {
       headers: { Accept: 'application/vnd.github+json' },
@@ -293,10 +293,21 @@ async function upgradeApkDownloadLinks() {
     const data = await res.json();
     const assets = Array.isArray(data.assets) ? data.assets : [];
     const apk = assets.find((a) => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url);
-    if (!apk) return;
-    document.querySelectorAll('a[href*="releases/latest"]').forEach((link) => {
-      link.setAttribute('href', apk.browser_download_url);
+    const win = assets.find((a) => {
+      if (!a || typeof a.name !== 'string' || !a.browser_download_url) return false;
+      const lower = a.name.toLowerCase();
+      return lower.endsWith('.zip') || lower.endsWith('.exe');
     });
+    if (apk) {
+      document.querySelectorAll('a[data-download="android"]').forEach((link) => {
+        link.setAttribute('href', apk.browser_download_url);
+      });
+    }
+    if (win) {
+      document.querySelectorAll('a[data-download="windows"]').forEach((link) => {
+        link.setAttribute('href', win.browser_download_url);
+      });
+    }
   } catch (_) {}
 }
 
@@ -306,5 +317,5 @@ initArmoryTabs();
 initRoomDemo();
 initDialogs();
 fetchLiveStats();
-upgradeApkDownloadLinks();
+upgradeDownloadLinks();
 setInterval(fetchLiveStats, 15000);
