@@ -14,7 +14,7 @@ Gerçek zamanlı çevrimiçi oda sistemine, etkileşimli 3D cephaneliğe, berrak
 - **VRAM (ETC2/ASTC) Optimizasyonu:** 782 adet 3D PBR doku VRAM sıkıştırmasına alındı; APK boyutu `232.6 MB` → `219.3 MB` indirildi.
 
 ## Dizin Yapısı
-- `docs/` — Etkileşimli Three.js 3D resmi web sitesi (GitHub Pages kaynağı)
+- `/` (kök dizin) — Etkileşimli Three.js 3D resmi web sitesi (`index.html`, `styles.css`, `app.js`, `viewer3d.js`, `images/`, `models/`, `version.json` — Vercel & GitHub Pages kaynağı)
 - `relay/` — Google Cloud Run WebSocket oda sunucusu (`server.js` + `package.json`)
 
 ## Kurulum (Android 7.0+)
