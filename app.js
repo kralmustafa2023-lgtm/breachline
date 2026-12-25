@@ -1,16 +1,17 @@
 'use strict';
 
 const STATS_FALLBACK_URL = 'https://breachline-online-23nzxgq42a-nw.a.run.app/api/stats';
+const VERSION_METADATA_URL = 'https://breachline-online-23nzxgq42a-nw.a.run.app/version.json';
 
 const GALLERY_ITEMS = [
   { kicker: 'HARİTA 01', title: 'DESERT TOWN', src: 'images/map_desert.webp', desc: 'Onarılmış 22 basamaklı Pazar B merdiveni, 10 balkon korkuluğu ve 12 kırılabilir camlı taktik çöl meydanı.' },
   { kicker: 'HARİTA 02', title: 'HARBOR DEPOT', src: 'images/map_harbor.webp', desc: 'Konteyner koridorları, geniş liman avlusu ve orta-uzun menzil çatışmalara uygun gümrük bölgesi.' },
   { kicker: 'HARİTA 03', title: 'AQUA CQB', src: 'images/map_aqua.webp', desc: 'Gerçekçi dalga/Fresnel su shaderlı olimpik havuz ve yüksek tempolu yakın mesafe spor kompleksi.' },
-  { kicker: 'ÇEVRİMİÇİ LOBİ', title: 'V4.0 3D HANGAR LOBİSİ', src: 'images/shot_lobby.webp', desc: 'Canlı 3D operatör sahnesi, 6 haneli oda kurma paneli ve tek tıkla güncelleme kontrolü.' },
+  { kicker: 'ÇEVRİMİÇİ LOBİ', title: 'V5.0 3D HANGAR LOBİSİ', src: 'images/shot_lobby.webp', desc: 'Canlı 3D operatör sahnesi, 6 haneli oda kurma paneli ve tek tıkla güncelleme kontrolü.' },
   { kicker: 'OPTİK YENİLİK', title: 'BERRAK HOLO NİŞANGAH', src: 'images/shot_holo_ads.webp', desc: 'Onarılmış cam katmanları ve emissive retikül ile kristal netliğinde nişan alma deneyimi.' },
   { kicker: 'KESKİN NİŞAN', title: '4× OPTİK DÜRBÜN', src: 'images/shot_scope_4x.webp', desc: 'Gerçekçi mil-dot çizgileri, yakınlaştırma etiketi ve keskin optik çerçeve ile uzun menzil kontrolü.' },
   { kicker: 'HAYATTA KALMA', title: 'İLK YARDIM KİTİ (+60 HP)', src: 'images/shot_medkit.webp', desc: '3D el animasyonu, ses efektleri ve hızlı kullanım butonuyla çatışma ortasında can yenile.' },
-  { kicker: 'EKİPMAN', title: 'V4.0 CEPHANELİK & KİT', src: 'images/shot_buy_menu.webp', desc: 'Bomba İmha modunda $350, Ölüm Maçı modunda ücretsiz ilk yardım kiti ve uyumlu eklenti seçimi.' },
+  { kicker: 'EKİPMAN', title: 'V5.0 CEPHANELİK & KİT', src: 'images/shot_buy_menu.webp', desc: 'Bomba İmha modunda $350, Ölüm Maçı modunda ücretsiz ilk yardım kiti ve uyumlu eklenti seçimi.' },
   { kicker: 'ÖZELLEŞTİRME', title: '12 TUŞ DÜZENİ EDİTÖRÜ', src: 'images/shot_hud_editor.webp', desc: 'Çakışmasız yeni yerleşimle 12 dokunmatik tuşun tamamını sürükle-bırak ile taşı, büyüt ve şeffaflığını ayarla.' },
   { kicker: 'FPS ELLER', title: 'KARAMBİT G10 TUTUŞU', src: 'images/shot_karambit.webp', desc: 'Karbon eklem korumalı dolgulu eldivenler ve 2 kemik IK ile gerçekçi hareketler.' },
   { kicker: 'BOT AI', title: 'BİYOMEKANİK HAREKET', src: 'images/shot_bots.webp', desc: 'Süzülmeden koşan, çömelerek yürüyen ve üst gövdeden tepki veren 5v5 taktik botlar.' },
@@ -275,7 +276,7 @@ async function fetchLiveStats() {
       if (verEl && data.version) verEl.textContent = `v${data.version}`;
       if (liveText) {
         const count = Number(data.onlinePlayers ?? 0);
-        liveText.textContent = count > 0 ? `${count} ÇEVRİMİÇİ` : 'V4.0 CANLI';
+        liveText.textContent = count > 0 ? `${count} ÇEVRİMİÇİ` : 'V5.0 CANLI';
       }
       return;
     } catch (_) {}
@@ -285,30 +286,68 @@ async function fetchLiveStats() {
 }
 
 async function upgradeDownloadLinks() {
-  try {
-    const res = await fetch('https://api.github.com/repos/kralmustafa2023-lgtm/breachline/releases/latest', {
-      headers: { Accept: 'application/vnd.github+json' },
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    const assets = Array.isArray(data.assets) ? data.assets : [];
-    const apk = assets.find((a) => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url);
-    const win = assets.find((a) => {
-      if (!a || typeof a.name !== 'string' || !a.browser_download_url) return false;
-      const lower = a.name.toLowerCase();
-      return lower.endsWith('.zip') || lower.endsWith('.exe');
-    });
-    if (apk) {
-      document.querySelectorAll('a[data-download="android"]').forEach((link) => {
-        link.setAttribute('href', apk.browser_download_url);
-      });
-    }
-    if (win) {
-      document.querySelectorAll('a[data-download="windows"]').forEach((link) => {
-        link.setAttribute('href', win.browser_download_url);
-      });
-    }
-  } catch (_) {}
+  const urls = location.hostname.endsWith('.run.app')
+    ? ['./version.json', VERSION_METADATA_URL]
+    : [VERSION_METADATA_URL, './version.json'];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') continue;
+
+      if (typeof data.downloadUrl === 'string' && data.downloadUrl) {
+        document.querySelectorAll('a[data-download="android"]').forEach((link) => {
+          link.setAttribute('href', data.downloadUrl);
+          link.removeAttribute('target');
+          if (typeof data.apkName === 'string' && data.apkName) {
+            link.setAttribute('download', data.apkName);
+          }
+        });
+      }
+
+      if (typeof data.windowsDownloadUrl === 'string' && data.windowsDownloadUrl) {
+        document.querySelectorAll('a[data-download="windows"]').forEach((link) => {
+          link.setAttribute('href', data.windowsDownloadUrl);
+          link.removeAttribute('target');
+          if (typeof data.windowsZipName === 'string' && data.windowsZipName) {
+            link.setAttribute('download', data.windowsZipName);
+          }
+        });
+      }
+
+      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.0.0';
+      const verEl = document.getElementById('stat-version');
+      if (verEl && data.version) verEl.textContent = `v${data.version}`;
+
+      const apkSize = typeof data.apkSizeMB === 'number' && data.apkSizeMB > 0
+        ? `${data.apkSizeMB.toFixed(1)} MB`
+        : '100.5 MB';
+      const winSize = typeof data.windowsSizeMB === 'number' && data.windowsSizeMB > 0
+        ? `${data.windowsSizeMB.toFixed(1)} MB`
+        : '87.3 MB';
+
+      if (typeof data.apkSizeMB === 'number' || typeof data.windowsSizeMB === 'number') {
+        const heroMeta = document.getElementById('hero-meta-note');
+        if (heroMeta) {
+          heroMeta.textContent = `Android 8.0+ 64-bit APK (${apkSize}) • Windows 10/11 64-bit ZIP (${winSize}) • Çapraz platform çevrimiçi oda desteği`;
+        }
+        const dlMeta = document.getElementById('download-meta-note');
+        if (dlMeta) {
+          dlMeta.innerHTML = '';
+          const strong = document.createElement('strong');
+          strong.textContent = `BREACHLINE v${verStr}`;
+          dlMeta.append(strong, ` • Android 8.0+ 64-bit APK (${apkSize}) & Windows 10/11 64-bit ZIP (${winSize}) • Çapraz platform çevrimiçi oda desteği.`);
+        }
+        const androidHead = document.getElementById('install-android-head');
+        if (androidHead) androidHead.textContent = `ANDROID 8.0+ 64-BIT APK (${apkSize})`;
+        const winHead = document.getElementById('install-windows-head');
+        if (winHead) winHead.textContent = `WINDOWS 10/11 64-BIT ZIP (${winSize})`;
+      }
+      return;
+    } catch (_) {}
+  }
 }
 
 initHeaderAndNav();

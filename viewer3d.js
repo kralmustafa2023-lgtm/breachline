@@ -70,6 +70,30 @@ const OPERATOR_CONFIGS = {
 
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function scheduleIdle(fn) {
+  if (typeof window.requestIdleCallback === 'function') {
+    return window.requestIdleCallback(fn, { timeout: 2500 });
+  }
+  return window.setTimeout(fn, 350);
+}
+
+function loadGltfWithProgress(loader, url, onProgress) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      resolve,
+      (xhr) => {
+        if (!onProgress || !xhr) return;
+        if (xhr.lengthComputable && xhr.total > 0) {
+          const pct = Math.min(100, Math.max(0, Math.round((xhr.loaded / xhr.total) * 100)));
+          onProgress(pct);
+        }
+      },
+      reject,
+    );
+  });
+}
+
 function createStudioRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -163,9 +187,12 @@ class HeroStage {
     this.activeAction = null;
     this.modelRoot = null;
     this.cache = new Map();
+    this.inFlight = new Map();
+    this.preloadScheduled = false;
     this.clock = new THREE.Clock();
     this.loader = new GLTFLoader();
     this.visible = true;
+    this.rafId = null;
 
     try {
       this.renderer = createStudioRenderer(this.canvas);
@@ -221,11 +248,13 @@ class HeroStage {
     resizeRenderer(this.renderer, this.camera, this.shell);
     this.updatePauseLabel();
     this.loadOperator(this.currentOp);
-    this.animate();
+    this.syncLoop();
   }
 
   bindEvents() {
     window.addEventListener('resize', () => resizeRenderer(this.renderer, this.camera, this.shell));
+    document.addEventListener('visibilitychange', () => this.syncLoop());
+
     document.querySelectorAll('[data-operator]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const op = btn.getAttribute('data-operator');
@@ -262,8 +291,20 @@ class HeroStage {
 
     const io = new IntersectionObserver((entries) => {
       this.visible = entries[0]?.isIntersecting ?? true;
+      this.syncLoop();
     }, { threshold: 0.05 });
     io.observe(this.shell);
+  }
+
+  syncLoop() {
+    const active = Boolean(this.renderer) && this.visible && !document.hidden;
+    if (active && this.rafId === null) {
+      this.clock.getDelta();
+      this.rafId = requestAnimationFrame(() => this.animate());
+    } else if (!active && this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   updatePauseLabel() {
@@ -276,23 +317,65 @@ class HeroStage {
     if (this.fallbackEl) this.fallbackEl.hidden = false;
   }
 
+  fetchOperator(opKey, onProgress) {
+    if (this.cache.has(opKey)) {
+      return Promise.resolve(this.cache.get(opKey));
+    }
+    if (this.inFlight.has(opKey)) {
+      return this.inFlight.get(opKey);
+    }
+    const cfg = OPERATOR_CONFIGS[opKey];
+    const promise = loadGltfWithProgress(this.loader, cfg.file, onProgress)
+      .then((gltf) => {
+        this.cache.set(opKey, gltf);
+        this.inFlight.delete(opKey);
+        return gltf;
+      })
+      .catch((err) => {
+        this.inFlight.delete(opKey);
+        throw err;
+      });
+    this.inFlight.set(opKey, promise);
+    return promise;
+  }
+
+  scheduleBackgroundPreload() {
+    if (this.preloadScheduled) return;
+    this.preloadScheduled = true;
+    const queue = ['t_recon', 'ct_heavy'];
+    const preloadNext = () => {
+      if (queue.length === 0) return;
+      const nextKey = queue.shift();
+      if (this.cache.has(nextKey) || this.inFlight.has(nextKey)) {
+        preloadNext();
+        return;
+      }
+      this.fetchOperator(nextKey)
+        .catch(() => {})
+        .finally(() => scheduleIdle(preloadNext));
+    };
+    scheduleIdle(preloadNext);
+  }
+
   async loadOperator(opKey) {
     this.currentOp = opKey;
     const cfg = OPERATOR_CONFIGS[opKey];
     if (!cfg) return;
     if (this.fallbackEl) this.fallbackEl.hidden = true;
     if (this.loaderEl) this.loaderEl.hidden = false;
-    if (this.loaderText) this.loaderText.textContent = 'Operatör yükleniyor...';
+    if (this.loaderText) {
+      this.loaderText.textContent = this.cache.has(opKey) ? 'Operatör hazırlanıyor...' : 'Operatör yükleniyor... 0%';
+    }
 
     this.rimLight.color.setHex(cfg.accent);
     this.ringMat.color.setHex(cfg.accent);
 
     try {
-      let gltf = this.cache.get(opKey);
-      if (!gltf) {
-        gltf = await this.loader.loadAsync(cfg.file);
-        this.cache.set(opKey, gltf);
-      }
+      const gltf = await this.fetchOperator(opKey, (pct) => {
+        if (this.currentOp === opKey && this.loaderText) {
+          this.loaderText.textContent = `Operatör yükleniyor... ${pct}%`;
+        }
+      });
       if (this.currentOp !== opKey) return;
 
       while (this.stageGroup.children.length > 0) {
@@ -325,7 +408,14 @@ class HeroStage {
         }
         this.playAnim(this.currentAnim, true);
       }
+
       if (this.loaderEl) this.loaderEl.hidden = true;
+      this.renderer.render(this.scene, this.camera);
+      this.syncLoop();
+
+      if (opKey === 'ct_rifleman') {
+        requestAnimationFrame(() => this.scheduleBackgroundPreload());
+      }
     } catch (_) {
       this.showFallback();
     }
@@ -348,8 +438,9 @@ class HeroStage {
   }
 
   animate() {
-    requestAnimationFrame(() => this.animate());
-    if (!this.visible) return;
+    this.rafId = null;
+    if (!this.visible || document.hidden) return;
+    this.rafId = requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.05);
     if (this.mixer && !this.paused) {
       this.mixer.update(dt);
@@ -364,6 +455,7 @@ class ArmoryStage {
     this.canvas = document.getElementById('armory-canvas');
     this.shell = document.getElementById('armory-stage-shell');
     this.loaderEl = document.getElementById('armory-loader');
+    this.loaderText = document.getElementById('armory-loader-text');
     this.fallbackEl = document.getElementById('armory-fallback');
     this.labelEl = document.getElementById('armory-active-label');
     this.resetBtn = document.getElementById('armory-reset-btn');
@@ -374,9 +466,43 @@ class ArmoryStage {
     this.paused = REDUCED_MOTION;
     this.currentKey = 'ak';
     this.cache = new Map();
+    this.inFlight = new Map();
     this.loader = new GLTFLoader();
-    this.visible = true;
+    this.visible = false;
+    this.initialized = false;
+    this.rafId = null;
     this.targetCamPos = new THREE.Vector3(1.18, 0.34, 1.15);
+
+    if (this.pauseBtn) this.pauseBtn.textContent = this.paused ? 'OYNAT' : 'DURDUR';
+    this.bindPreInitEvents();
+  }
+
+  bindPreInitEvents() {
+    window.addEventListener('breachline:weapon-select', (e) => {
+      const key = e.detail?.key;
+      if (!key || !WEAPON_CONFIGS[key]) return;
+      this.currentKey = key;
+      if (!this.initialized) {
+        this.initStage();
+      } else {
+        this.loadWeapon(key);
+      }
+    });
+
+    const lazyObserver = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) {
+        lazyObserver.disconnect();
+        if (!this.initialized) {
+          this.initStage();
+        }
+      }
+    }, { rootMargin: '260px' });
+    lazyObserver.observe(this.shell);
+  }
+
+  initStage() {
+    if (this.initialized) return;
+    this.initialized = true;
 
     try {
       this.renderer = createStudioRenderer(this.canvas);
@@ -424,19 +550,16 @@ class ArmoryStage {
     this.modelGroup = new THREE.Group();
     this.scene.add(this.modelGroup);
 
-    this.bindEvents();
+    this.bindStageEvents();
     resizeRenderer(this.renderer, this.camera, this.shell);
-    if (this.pauseBtn) this.pauseBtn.textContent = this.paused ? 'OYNAT' : 'DURDUR';
-    this.loadWeapon('ak');
-    this.animate();
+    this.visible = true;
+    this.loadWeapon(this.currentKey);
+    this.syncLoop();
   }
 
-  bindEvents() {
+  bindStageEvents() {
     window.addEventListener('resize', () => resizeRenderer(this.renderer, this.camera, this.shell));
-    window.addEventListener('breachline:weapon-select', (e) => {
-      const key = e.detail?.key;
-      if (key && WEAPON_CONFIGS[key]) this.loadWeapon(key);
-    });
+    document.addEventListener('visibilitychange', () => this.syncLoop());
 
     if (this.resetBtn) {
       this.resetBtn.addEventListener('click', () => {
@@ -462,8 +585,41 @@ class ArmoryStage {
 
     const io = new IntersectionObserver((entries) => {
       this.visible = entries[0]?.isIntersecting ?? true;
+      this.syncLoop();
     }, { threshold: 0.05 });
     io.observe(this.shell);
+  }
+
+  syncLoop() {
+    const active = this.initialized && Boolean(this.renderer) && this.visible && !document.hidden;
+    if (active && this.rafId === null) {
+      this.rafId = requestAnimationFrame(() => this.animate());
+    } else if (!active && this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  fetchWeapon(key, onProgress) {
+    if (this.cache.has(key)) {
+      return Promise.resolve(this.cache.get(key));
+    }
+    if (this.inFlight.has(key)) {
+      return this.inFlight.get(key);
+    }
+    const cfg = WEAPON_CONFIGS[key];
+    const promise = loadGltfWithProgress(this.loader, cfg.file, onProgress)
+      .then((gltf) => {
+        this.cache.set(key, gltf);
+        this.inFlight.delete(key);
+        return gltf;
+      })
+      .catch((err) => {
+        this.inFlight.delete(key);
+        throw err;
+      });
+    this.inFlight.set(key, promise);
+    return promise;
   }
 
   async loadWeapon(key) {
@@ -473,13 +629,16 @@ class ArmoryStage {
     if (this.labelEl) this.labelEl.textContent = cfg.label;
     if (this.fallbackEl) this.fallbackEl.hidden = true;
     if (this.loaderEl) this.loaderEl.hidden = false;
+    if (this.loaderText) {
+      this.loaderText.textContent = this.cache.has(key) ? '3D model hazırlanıyor...' : '3D model yükleniyor... 0%';
+    }
 
     try {
-      let gltf = this.cache.get(key);
-      if (!gltf) {
-        gltf = await this.loader.loadAsync(cfg.file);
-        this.cache.set(key, gltf);
-      }
+      const gltf = await this.fetchWeapon(key, (pct) => {
+        if (this.currentKey === key && this.loaderText) {
+          this.loaderText.textContent = `3D model yükleniyor... ${pct}%`;
+        }
+      });
       if (this.currentKey !== key) return;
 
       while (this.modelGroup.children.length > 0) {
@@ -511,6 +670,7 @@ class ArmoryStage {
       this.controls.update();
 
       if (this.loaderEl) this.loaderEl.hidden = true;
+      this.renderer.render(this.scene, this.camera);
     } catch (_) {
       if (this.loaderEl) this.loaderEl.hidden = true;
       if (this.fallbackEl) this.fallbackEl.hidden = false;
@@ -518,8 +678,9 @@ class ArmoryStage {
   }
 
   animate() {
-    requestAnimationFrame(() => this.animate());
-    if (!this.visible) return;
+    this.rafId = null;
+    if (!this.visible || document.hidden) return;
+    this.rafId = requestAnimationFrame(() => this.animate());
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }

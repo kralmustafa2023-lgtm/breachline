@@ -1,5 +1,5 @@
 /* ============================================================
-   BREACHLINE v4.0 — Official Tactical Esports Design System
+   BREACHLINE v5.0 — Official Tactical Esports Design System
    Obsidian #070B12 | Gunmetal #101824 | Steel #1A2536
    Amber #F5A623 / #FFB93B | Cyan #2DD4BF | White #F2F5FA
    ============================================================ */
@@ -1700,6 +1700,7 @@ button {
 dialog.modal-dialog {
   width: min(94vw, 1080px);
   max-height: 92svh;
+  overflow-y: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
   background: var(--bg-gunmetal);
