@@ -413,9 +413,10 @@ button {
 }
 
 .btn-lg {
-  min-height: 54px;
-  padding: 0.85rem 1.85rem;
-  font-size: 1.15rem;
+  min-height: 52px;
+  padding: 0.78rem 1.4rem;
+  font-size: 1.06rem;
+  max-width: 100%;
   clip-path: var(--chamfer-md);
 }
 
@@ -2084,6 +2085,31 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
 
   .spec-card {
     padding: 1.25rem;
+  }
+
+  .hero-cta-row .btn,
+  .download-actions .btn,
+  .install-cta-group .btn,
+  .install-cta-row form,
+  .install-cta-row form .btn {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    padding: 0.72rem 1rem;
+    font-size: 0.96rem;
+  }
+
+  .download-inner,
+  .download-actions,
+  .install-cta-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .download-text-link {
+    text-align: center;
   }
 }
 
