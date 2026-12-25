@@ -9,10 +9,10 @@ const { WebSocketServer, WebSocket } = require('ws');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 const REGION = process.env.CLOUD_REGION || 'europe-west2';
-const VERSION = '4.0.0';
-const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
-  ? path.join(__dirname, 'public')
-  : path.resolve(__dirname, '..');
+const VERSION = '5.0.0';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
+const DOWNLOAD_FILE_RE = /^[A-Za-z0-9._-]+\.(apk|zip)$/;
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_ROOMS = 250;
@@ -44,6 +44,13 @@ const MIME_TYPES = {
 const rooms = new Map(); // code -> Room
 let nextPeerId = 1;
 let totalMatchesStarted = 0;
+let lastServerTs = 0;
+
+function nextServerTs() {
+  const now = Date.now();
+  if (now > lastServerTs) lastServerTs = now;
+  return lastServerTs;
+}
 
 function sanitizeName(name, fallback = 'OPERATÖR') {
   const s = String(name || '').trim().replace(/[^\p{L}\p{N}_\- ]/gu, '').slice(0, 16);
@@ -326,17 +333,25 @@ function handleMessage(ws, raw) {
       al: msg.al !== false,
       f: Boolean(msg.f),
       t: Number(msg.t || Date.now()),
+      st: nextServerTs(),
     };
     return broadcastRoom(room, out, ws._peerId);
   }
 
   if (type === 'event') {
+    const kind = String(msg.kind || '').slice(0, 24);
+    const isBotSync = kind === 'bot_sync' || kind === 'bot_states';
+    const rawData = msg.data && typeof msg.data === 'object' ? msg.data : {};
+    const st = isBotSync ? nextServerTs() : 0;
     const out = {
       type: 'peer_event',
       id: ws._peerId,
-      kind: String(msg.kind || '').slice(0, 24),
-      data: msg.data && typeof msg.data === 'object' ? msg.data : {},
+      kind,
+      data: isBotSync ? { ...rawData, st } : rawData,
     };
+    if (isBotSync) {
+      out.st = st;
+    }
     if (typeof msg.to === 'number' && room.players.has(msg.to)) {
       return sendJson(room.players.get(msg.to).ws, out);
     }
@@ -346,15 +361,131 @@ function handleMessage(ws, raw) {
 
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
+}
+
+function streamFile(req, res, filePath, opts) {
+  const stream = fs.createReadStream(filePath, opts);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    }
+    if (!res.writableEnded) {
+      res.end('Internal Server Error');
+    }
+  });
+  req.on('close', () => {
+    if (!stream.destroyed) stream.destroy();
+  });
+  stream.pipe(res);
+}
+
+function serveDownload(req, res, urlPath) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD, OPTIONS' });
+    return res.end('Method Not Allowed');
+  }
+  const rawName = urlPath.slice('/downloads/'.length);
+  let filename;
+  try {
+    filename = decodeURIComponent(rawName);
+  } catch (_) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Bad Request');
+  }
+  if (!DOWNLOAD_FILE_RE.test(filename)) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Invalid filename');
+  }
+  const resolved = path.resolve(DOWNLOADS_DIR, filename);
+  if (!resolved.startsWith(DOWNLOADS_DIR + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Forbidden');
+  }
+  fs.stat(resolved, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not Found');
+    }
+    const total = stat.size;
+    const ext = path.extname(filename).toLowerCase();
+    const contentType = ext === '.apk' ? 'application/vnd.android.package-archive' : 'application/zip';
+    const baseHeaders = {
+      'Content-Type': contentType,
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'public, max-age=3600',
+      'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
+    };
+
+    const rangeHeader = req.headers.range;
+    if (rangeHeader) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+      if (!match || (match[1] === '' && match[2] === '') || total === 0) {
+        res.writeHead(416, {
+          ...baseHeaders,
+          'Content-Range': `bytes */${total}`,
+        });
+        return res.end();
+      }
+      let start;
+      let end;
+      if (match[1] === '') {
+        const suffix = Number(match[2]);
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+          res.writeHead(416, {
+            ...baseHeaders,
+            'Content-Range': `bytes */${total}`,
+          });
+          return res.end();
+        }
+        start = Math.max(0, total - suffix);
+        end = total - 1;
+      } else {
+        start = Number(match[1]);
+        end = match[2] === '' ? total - 1 : Number(match[2]);
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= total || end < start) {
+          res.writeHead(416, {
+            ...baseHeaders,
+            'Content-Range': `bytes */${total}`,
+          });
+          return res.end();
+        }
+        end = Math.min(end, total - 1);
+      }
+      const chunkSize = end - start + 1;
+      res.writeHead(206, {
+        ...baseHeaders,
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Content-Length': chunkSize,
+      });
+      if (req.method === 'HEAD') return res.end();
+      return streamFile(req, res, resolved, { start, end });
+    }
+
+    res.writeHead(200, {
+      ...baseHeaders,
+      'Content-Length': total,
+    });
+    if (req.method === 'HEAD') return res.end();
+    return streamFile(req, res, resolved);
+  });
 }
 
 function serveStatic(req, res, urlPath) {
-  let cleanPath = decodeURIComponent(urlPath.split('?')[0]);
+  let cleanPath;
+  try {
+    cleanPath = decodeURIComponent(urlPath.split('?')[0]);
+  } catch (_) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Bad Request');
+  }
   if (cleanPath === '/') cleanPath = '/index.html';
-  const resolved = path.normalize(path.join(PUBLIC_DIR, cleanPath));
-  if (!resolved.startsWith(PUBLIC_DIR)) {
+  const resolved = path.resolve(PUBLIC_DIR, '.' + path.sep + cleanPath.replace(/^[/\\]+/, ''));
+  if (resolved !== PUBLIC_DIR && !resolved.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
@@ -363,21 +494,26 @@ function serveStatic(req, res, urlPath) {
       const fallback = path.join(PUBLIC_DIR, 'index.html');
       if (!path.extname(cleanPath) && fs.existsSync(fallback)) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return fs.createReadStream(fallback).pipe(res);
+        if (req.method === 'HEAD') return res.end();
+        return streamFile(req, res, fallback);
       }
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not Found');
     }
     const ext = path.extname(resolved).toLowerCase();
     const mime = MIME_TYPES[ext] || 'application/octet-stream';
-    const headers = { 'Content-Type': mime };
-    if (['.glb', '.png', '.jpg', '.jpeg', '.webp', '.woff2', '.ttf'].includes(ext)) {
+    const headers = { 'Content-Type': mime, 'Content-Length': stat.size };
+    if (cleanPath === '/version.json') {
+      headers['Cache-Control'] = 'no-cache, max-age=60';
+      headers['Access-Control-Allow-Origin'] = '*';
+    } else if (['.glb', '.png', '.jpg', '.jpeg', '.webp', '.woff2', '.ttf'].includes(ext)) {
       headers['Cache-Control'] = 'public, max-age=86400';
     } else {
       headers['Cache-Control'] = 'public, max-age=120';
     }
     res.writeHead(200, headers);
-    fs.createReadStream(resolved).pipe(res);
+    if (req.method === 'HEAD') return res.end();
+    streamFile(req, res, resolved);
   });
 }
 
@@ -388,6 +524,10 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     return res.end();
+  }
+
+  if (urlPath.startsWith('/downloads/')) {
+    return serveDownload(req, res, urlPath);
   }
 
   if (urlPath === '/api/health') {
@@ -432,9 +572,17 @@ const server = http.createServer((req, res) => {
   return serveStatic(req, res, req.url || '/');
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  maxPayload: 16 * 1024,
+  perMessageDeflate: false,
+});
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  if (req && req.socket && typeof req.socket.setNoDelay === 'function') {
+    req.socket.setNoDelay(true);
+  }
   ws._peerId = nextPeerId++;
   ws._roomCode = null;
   ws.isAlive = true;
