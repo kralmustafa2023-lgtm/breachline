@@ -1,6 +1,6 @@
 # BREACHLINE v4.0.0 — 5v5 Mobil Taktik FPS
 
-**[Resmi 3D Web Sitesi](https://breachline-online-23nzxgq42a-nw.a.run.app/)** · **[GitHub Pages](https://kralmustafa2023-lgtm.github.io/breachline/)** · **[v4.0.0 APK İndir](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest/download/BREACHLINE_v4.0.apk)**
+**[Resmi 3D Web Sitesi](https://breachline-online-23nzxgq42a-nw.a.run.app/)** · **[GitHub Pages](https://kralmustafa2023-lgtm.github.io/breachline/)** · **[v4.0.0 APK İndir](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest)**
 
 Gerçek zamanlı çevrimiçi oda sistemine, etkileşimli 3D cephaneliğe, berrak optik dürbünlere ve 2 kemikli IK el animasyonlarına sahip Android taktik FPS oyunu.
 
@@ -18,5 +18,5 @@ Gerçek zamanlı çevrimiçi oda sistemine, etkileşimli 3D cephaneliğe, berrak
 - `relay/` — Google Cloud Run WebSocket oda sunucusu (`server.js` + `package.json`)
 
 ## Kurulum (Android 7.0+)
-1. [BREACHLINE_v4.0.apk](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest/download/BREACHLINE_v4.0.apk) dosyasını indir.
+1. [BREACHLINE_v4.0.apk](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest) dosyasını indir.
 2. Önceki sürüm yüklüyse kaldırmadan doğrudan üzerine kur (ayarların korunur).

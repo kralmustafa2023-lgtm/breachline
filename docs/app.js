@@ -284,10 +284,27 @@ async function fetchLiveStats() {
   if (playersEl) playersEl.textContent = '0';
 }
 
+async function upgradeApkDownloadLinks() {
+  try {
+    const res = await fetch('https://api.github.com/repos/kralmustafa2023-lgtm/breachline/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const apk = assets.find((a) => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url);
+    if (!apk) return;
+    document.querySelectorAll('a[href*="releases/latest"]').forEach((link) => {
+      link.setAttribute('href', apk.browser_download_url);
+    });
+  } catch (_) {}
+}
+
 initHeaderAndNav();
 initScrollFallbacks();
 initArmoryTabs();
 initRoomDemo();
 initDialogs();
 fetchLiveStats();
+upgradeApkDownloadLinks();
 setInterval(fetchLiveStats, 15000);
