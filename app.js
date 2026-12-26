@@ -317,16 +317,16 @@ async function upgradeDownloadLinks() {
         });
       }
 
-      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.0.1';
+      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.1.0';
       const verEl = document.getElementById('stat-version');
       if (verEl && data.version) verEl.textContent = `v${data.version}`;
 
       const apkSize = typeof data.apkSizeMB === 'number' && data.apkSizeMB > 0
         ? `${data.apkSizeMB.toFixed(1)} MB`
-        : '94.3 MB';
+        : '94.4 MB';
       const winSize = typeof data.windowsSizeMB === 'number' && data.windowsSizeMB > 0
         ? `${data.windowsSizeMB.toFixed(1)} MB`
-        : '81.1 MB';
+        : '80.9 MB';
 
       if (typeof data.apkSizeMB === 'number' || typeof data.windowsSizeMB === 'number') {
         const heroMeta = document.getElementById('hero-meta-note');
