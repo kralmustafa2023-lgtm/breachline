@@ -317,7 +317,7 @@ async function upgradeDownloadLinks() {
         });
       }
 
-      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.1.0';
+      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.1.1';
       const verEl = document.getElementById('stat-version');
       if (verEl && data.version) verEl.textContent = `v${data.version}`;
 
