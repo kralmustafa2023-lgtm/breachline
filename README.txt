@@ -1,13 +1,13 @@
-BREACHLINE v5.2.0 Direct Binary CDN Branch (Fastly via raw.githubusercontent.com)
-- BREACHLINE_v5.2.0.apk (98,599,792 bytes, 94.0 MB, Android 8.0+ arm64-v8a)
-- BREACHLINE_v5.2.0_Windows.zip (84,539,232 bytes, 80.6 MB, Windows 10/11 64-bit)
-- BREACHLINE_v5.2.0_GDScript_Patches.zip (163,751 bytes, 159.9 KB, Godot 4.8 GDScript kaynak yamaları)
+BREACHLINE v5.2.1 Direct Binary CDN Branch (Fastly via raw.githubusercontent.com)
+- BREACHLINE_v5.2.1.apk (98,464,189 bytes, 93.9 MB, Android 8.0+ arm64-v8a)
+- BREACHLINE_v5.2.1_Windows.zip (84,398,249 bytes, 80.5 MB, Windows 10/11 64-bit)
+- BREACHLINE_patch_v5.2.1.pck (996,932 bytes, 973.6 KB, 0.95 MB — Oyun içi hızlı delta yama!)
+- BREACHLINE_v5.2.1_GDScript_Patches.zip (228,283 bytes, 222.9 KB — Tüm 20 GDScript kaynak dosyası)
 
-v5.2.0 Yenilikler:
-- PUBG kalitesinde ışıklandırma (ACES tonemap, gökyüzü ambient/IBL, bounce light, HDR glow, atmosferik sis)
-- AQUA CQB (Havuz) haritasında ciddi FPS iyileştirmesi (optimize su shaderı, opak dış cam, occlusion culling, güvenli backface culling)
-- Anlık donma / takılma düzeltmeleri (silah/eklenti/bomba/VFX ön yükleme, bot sync sınırı, aim assist throttle, BuyMenu optimizasyonu)
-- Market ücretsiz olma hatası giderildi (TDM ve Bomba İmha modlarında gerçek fiyatlar, çevrimiçi oda ayar izolasyonu, eklenti uyumluluk kontrolü)
+v5.2.1 Yenilikler:
+- Gerçek oyun içi tek tıkla delta (.pck) güncelleme sistemi: Artık normal güncellemelerde tarayıcıya/GitHub'a yönlendirmez ve 94 MB yeniden indirmez; yalnızca ~1 MB yama oyun içinde indirilip SHA-256 ile doğrulanır, anında menüye uygulanır ve açılışta otomatik yüklenir.
+- Tüm v5.2.0 iyileştirmeleri dahil (PUBG kalitesinde ışıklandırma, AQUA CQB havuz haritası FPS iyileştirmesi, anlık donma düzeltmeleri, TDM & Bomba İmha gerçek market fiyatları).
 
 Android Kurulum Notu:
-v5.2.0 APK'sı yeni bir sürüm imza anahtarıyla imzalandığından v5.1.1 veya önceki sürüm yüklüyse eski uygulamayı bir kez kaldırıp v5.2.0'ı kurmanız gerekir.
+- v5.2.0 yüklüyse aynı imza anahtarı kullanıldığından kaldırmadan doğrudan üzerine kurabilirsiniz.
+- v5.1.1 veya daha eski sürüm yüklüyse eski uygulamayı bir kez kaldırıp v5.2.1'i kurun; bundan sonraki yama güncellemeleri oyun içinde ~1 MB olarak indirilecektir.
