@@ -9,11 +9,11 @@ const { WebSocketServer, WebSocket } = require('ws');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 const REGION = process.env.CLOUD_REGION || 'europe-west2';
-const VERSION = '5.2.1';
+const VERSION = '5.2.2';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const CDN_APK_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.1.apk';
-const CDN_WIN_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.1_Windows.zip';
-const CDN_PATCH_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_patch_v5.2.1.pck';
+const CDN_APK_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.2.apk';
+const CDN_WIN_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.2_Windows.zip';
+const CDN_PATCH_URL = 'https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_patch_v5.2.2.pck';
 const DOWNLOAD_FILE_RE = /^[A-Za-z0-9._-]+\.(apk|zip|pck)$/;
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
