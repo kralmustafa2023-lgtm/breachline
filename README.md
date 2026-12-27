@@ -1,22 +1,23 @@
-# BREACHLINE v4.0.0 — 5v5 Mobil Taktik FPS
+# BREACHLINE v5.2.1 — 5v5 Taktik FPS (Android & Windows PC)
 
-**[Resmi 3D Web Sitesi](https://breachline-online-23nzxgq42a-nw.a.run.app/)** · **[Vercel](https://relay-lime-psi.vercel.app/)** · **[GitHub Pages](https://kralmustafa2023-lgtm.github.io/breachline/)** · **[v4.0.0 APK İndir](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest)**
+**[Resmi 3D Web Sitesi](https://breachline-online-23nzxgq42a-nw.a.run.app/)** · **[Vercel](https://relay-lime-psi.vercel.app/)** · **[GitHub Pages](https://kralmustafa2023-lgtm.github.io/breachline/)** · **[v5.2.1 Sürüm Notları](https://github.com/kralmustafa2023-lgtm/breachline/releases/tag/v5.2.1)**
 
-Gerçek zamanlı çevrimiçi oda sistemine, etkileşimli 3D cephaneliğe, berrak optik dürbünlere ve 2 kemikli IK el animasyonlarına sahip Android taktik FPS oyunu.
+Gerçek zamanlı çevrimiçi oda sistemine, çapraz platform Android + Windows PC desteğine, PUBG kalitesinde ışıklandırmaya ve **oyun içi hızlı delta yama sistemine (`~1 MB`)** sahip taktik FPS oyunu.
 
-## Öne Çıkanlar (v4.0.0)
-- **Çevrimiçi Oda Sistemi (1v1 / 2v2 / 5v5 VS):** 6 haneli oda koduyla arkadaşlarınla farklı ağlardan canlı oyna (`wss://breachline-online-23nzxgq42a-nw.a.run.app/ws`). Botsuz özel VS veya bot takviyeli 5v5 desteği.
-- **Berrak Optik Dürbünler & Retiküller:** `attach_scope_4x`, `attach_holo`, `attach_red_dot`, `AWM`, `M82` ve `Vector` üzerindeki opak cam/kutu engelleri tamamen temizlendi; ADS sırasında 4 çizgili crosshair gizlenerek gerçek 3D retikül öne çıkarıldı.
-- **2 Kemikli Analitik IK & Gerçekçi Şarjör Değiştirme:** Lastik gibi uzayan kol hareketleri yerine doğal 2 kemikli IK, 12 vuruşlu `Reload_Rifle`, 10 vuruşlu `Reload_Pistol`, P90/pompalı/revolver/RPG özel animasyonları.
-- **Kompakt Namlu Alevi & Balistik İzler:** Ekranı kaplayan büyük sarı dörtgenler yerine namlu ucunda yıldız + alev kanatçıklı kompakt flaş, ince mermi izleri ve kovan fırlatma.
-- **İlk Yardım Kiti (`medkit.glb`):** Bomba İmha modunda `$350`, Ölüm Maçı modunda ücretsiz (maks 2). `3.0 sn` kullanım süresiyle `+60 HP`, 3D el animasyonu ve hızlı HUD butonu.
-- **Tek Tıkla Oyun İçi Güncelleme:** GitHub Releases API üzerinden yeni sürümleri otomatik denetler.
-- **VRAM (ETC2/ASTC) Optimizasyonu:** 782 adet 3D PBR doku VRAM sıkıştırmasına alındı; APK boyutu `232.6 MB` → `219.3 MB` indirildi.
+## Öne Çıkanlar (v5.2.1)
+- **Oyun İçi Tek Tıkla Hızlı Yama (Delta `.pck`):** Normal güncellemelerde artık tarayıcıya/GitHub'a yönlendirme yapmaz ve `94 MB` tam paket indirmez. Yalnızca `~974 KB` yama oyun içinde indirilir, `SHA-256` ile doğrulanır, anında yüklenir ve sonraki açılışlarda otomatik devreye girer (`Android & Windows`).
+- **PUBG Kalitesinde Işıklandırma:** Tüm haritalarda `ACES` ton eşleme, gökyüzü ambient/IBL yansımaları, karşı açıdan gökyüzü dolgu ışığı, HDR glow ve atmosferik sis.
+- **AQUA CQB (Havuz) Haritası FPS İyileştirmesi:** Optimize su shaderı (`depth_draw_opaque`, `cull_back`), opak gökyüzü yansımalı dış camlar, aktif occlusion culling ve güvenli yüzey culling.
+- **Anlık Donma / Takılma Düzeltmeleri:** Silah/eklenti/bomba/VFX ön yükleme, `bot_sync` paket başına en fazla 2 yeni bot, `BuyMenu` önbellekli `StyleBoxFlat`, 20 Hz aim-assist raycast throttling ve bot step-up önbelleklemesi.
+- **Market Fiyat & Ekonomi Düzeltmesi:** Çevrimiçi TDM odalarının yerel modu kalıcı olarak değiştirmesi engellendi; Bomba İmha ve TDM modlarında tüm eşyalar gerçek fiyatlarıyla satılır ve uyumsuz eklentiler engellenir.
 
-## Dizin Yapısı
-- `/` (kök dizin) — Etkileşimli Three.js 3D resmi web sitesi (`index.html`, `styles.css`, `app.js`, `viewer3d.js`, `images/`, `models/`, `version.json` — Vercel & GitHub Pages kaynağı)
-- `relay/` — Google Cloud Run WebSocket oda sunucusu (`server.js` + `package.json`)
+## Kurulum
+### Android 8.0+ (arm64-v8a)
+1. [BREACHLINE_v5.2.1.apk](https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.1.apk) (`93.9 MB`) dosyasını indir.
+2. `v5.2.0` yüklüyse doğrudan üzerine kurabilirsin (aynı imza anahtarı). `v5.1.1` veya daha eski sürüm yüklüyse bir kez kaldırıp `v5.2.1`'i kur.
+3. Bundan sonraki güncellemeler için oyunu tekrar indirmen gerekmez — menüdeki **OYUN İÇİ GÜNCELLE** tuşu yeterlidir.
 
-## Kurulum (Android 7.0+)
-1. [BREACHLINE_v4.0.apk](https://github.com/kralmustafa2023-lgtm/breachline/releases/latest) dosyasını indir.
-2. Önceki sürüm yüklüyse kaldırmadan doğrudan üzerine kur (ayarların korunur).
+### Windows 10/11 (64-bit PC)
+1. [BREACHLINE_v5.2.1_Windows.zip](https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.1_Windows.zip) (`80.5 MB`) arşivinin tamamını bir klasöre çıkart (`BREACHLINE.exe` ve `BREACHLINE.pck` aynı klasörde olmalı).
+2. `BREACHLINE.exe` dosyasını çalıştır (SmartScreen çıkarsa *Ek bilgi → Yine de çalıştır*).
+3. **Kontroller:** `WASD` Hareket · `Fare` Nişan/Ateş · `Sağ Tık` Dürbün · `Shift` Yavaş Yürüme · `Space` Zıpla · `C/Ctrl` Eğil · `R` Şarjör · `H` İlk Yardım (+60 HP) · `E` C4/Eşya Al · `B` Market · `1-5` Silah · `Tab` Skor · `Esc` Menü · `F11` Tam Ekran.
