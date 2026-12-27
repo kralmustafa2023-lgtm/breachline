@@ -1,13 +1,27 @@
-BREACHLINE v5.2.1 Direct Binary CDN Branch (Fastly via raw.githubusercontent.com)
-- BREACHLINE_v5.2.1.apk (98,464,189 bytes, 93.9 MB, Android 8.0+ arm64-v8a)
-- BREACHLINE_v5.2.1_Windows.zip (84,398,249 bytes, 80.5 MB, Windows 10/11 64-bit)
-- BREACHLINE_patch_v5.2.1.pck (996,932 bytes, 973.6 KB, 0.95 MB — Oyun içi hızlı delta yama!)
-- BREACHLINE_v5.2.1_GDScript_Patches.zip (228,283 bytes, 222.9 KB — Tüm 20 GDScript kaynak dosyası)
+BREACHLINE v5.2.2 (versionCode 11) Downloads Branch
+==================================================
 
-v5.2.1 Yenilikler:
-- Gerçek oyun içi tek tıkla delta (.pck) güncelleme sistemi: Artık normal güncellemelerde tarayıcıya/GitHub'a yönlendirmez ve 94 MB yeniden indirmez; yalnızca ~1 MB yama oyun içinde indirilip SHA-256 ile doğrulanır, anında menüye uygulanır ve açılışta otomatik yüklenir.
-- Tüm v5.2.0 iyileştirmeleri dahil (PUBG kalitesinde ışıklandırma, AQUA CQB havuz haritası FPS iyileştirmesi, anlık donma düzeltmeleri, TDM & Bomba İmha gerçek market fiyatları).
+1. BREACHLINE_patch_v5.2.2.pck (979.5 KB / 0.96 MB)
+   Oyun içi tek tıkla delta güncelleme paketi (v5.2.1 yüklüyse oyunu silmeden anında uygulanır).
+   SHA-256: 02ad1c74800c0d4368cb12450ba04c7097c4ce36154896746804a1b1b9ba777e
+   minBaseVersionCode: 10
 
-Android Kurulum Notu:
-- v5.2.0 yüklüyse aynı imza anahtarı kullanıldığından kaldırmadan doğrudan üzerine kurabilirsiniz.
-- v5.1.1 veya daha eski sürüm yüklüyse eski uygulamayı bir kez kaldırıp v5.2.1'i kurun; bundan sonraki yama güncellemeleri oyun içinde ~1 MB olarak indirilecektir.
+2. BREACHLINE_v5.2.2.apk (93.9 MB)
+   Android 8.0+ 64-bit tam kurulum (v5.2.0 / v5.2.1 ile aynı imza anahtarı).
+
+3. BREACHLINE_v5.2.2_Windows.zip (80.5 MB)
+   Windows 10/11 64-bit tam kurulum.
+
+4. BREACHLINE_v5.2.2_GDScript_Patches.zip
+   Tüm 20 yama GDScript dosyası ve patch_meta.json.
+
+v5.2.2 Yenilikler:
+- AAA Sinematik Işıklandırma (Godot 4.8 GLES3 Compatibility):
+  * ACES yerine AgX ton eşleme + kontrast eğrisi (aşırı parlama/beyazlaşma giderildi)
+  * Godot 4.8 GLES3 yerel SSAO temas gölgeleri
+  * 1D filmik renk düzeltme LUT eğrisi
+  * GLOW_BLEND_MODE_SCREEN (gökyüzündeki softlight siyah lekesi ve sisli bloom giderildi)
+  * Gölge yıkanmasına yol açan gölgesiz MapSkyBounceLight kaldırıldı
+  * Mobil gölge haritası 2x netleştirildi (1024 -> 2048)
+  * Pürüzlülük (roughness) ezilmesi ve mat yüzey aşırı parlama (specular) düzeltildi
+  * Havuz suyundaki nokta parlamalar yumuşatılarak gerçekçi turkuaz derinlik verildi
