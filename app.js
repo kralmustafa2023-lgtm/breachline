@@ -11,7 +11,7 @@ const GALLERY_ITEMS = [
   { kicker: 'OPTİK YENİLİK', title: 'BERRAK HOLO NİŞANGAH', src: 'images/shot_holo_ads.webp', desc: 'Onarılmış cam katmanları ve emissive retikül ile kristal netliğinde nişan alma deneyimi.' },
   { kicker: 'KESKİN NİŞAN', title: '4× OPTİK DÜRBÜN', src: 'images/shot_scope_4x.webp', desc: 'Gerçekçi mil-dot çizgileri, yakınlaştırma etiketi ve keskin optik çerçeve ile uzun menzil kontrolü.' },
   { kicker: 'HAYATTA KALMA', title: 'İLK YARDIM KİTİ (+60 HP)', src: 'images/shot_medkit.webp', desc: '3D el animasyonu, ses efektleri ve hızlı kullanım butonuyla çatışma ortasında can yenile.' },
-  { kicker: 'EKİPMAN', title: 'V5.0 CEPHANELİK & KİT', src: 'images/shot_buy_menu.webp', desc: 'Bomba İmha modunda $350, Ölüm Maçı modunda ücretsiz ilk yardım kiti ve uyumlu eklenti seçimi.' },
+  { kicker: 'EKİPMAN', title: 'V5.2.0 CEPHANELİK & KİT', src: 'images/shot_buy_menu.webp', desc: 'Bomba İmha ve TDM modlarında dengeli gerçek fiyatlar, ilk yardım kiti ($350) ve uyumlu eklenti seçimi.' },
   { kicker: 'ÖZELLEŞTİRME', title: '12 TUŞ DÜZENİ EDİTÖRÜ', src: 'images/shot_hud_editor.webp', desc: 'Çakışmasız yeni yerleşimle 12 dokunmatik tuşun tamamını sürükle-bırak ile taşı, büyüt ve şeffaflığını ayarla.' },
   { kicker: 'FPS ELLER', title: 'KARAMBİT G10 TUTUŞU', src: 'images/shot_karambit.webp', desc: 'Karbon eklem korumalı dolgulu eldivenler ve 2 kemik IK ile gerçekçi hareketler.' },
   { kicker: 'BOT AI', title: 'BİYOMEKANİK HAREKET', src: 'images/shot_bots.webp', desc: 'Süzülmeden koşan, çömelerek yürüyen ve üst gövdeden tepki veren 5v5 taktik botlar.' },
@@ -273,10 +273,23 @@ async function fetchLiveStats() {
       if (!data.ok) continue;
       if (roomsEl) roomsEl.textContent = String(data.activeRooms ?? 0);
       if (playersEl) playersEl.textContent = String(data.onlinePlayers ?? 0);
-      if (verEl && data.version) verEl.textContent = `v${data.version}`;
+      const pageVer = (verEl && verEl.textContent ? verEl.textContent.replace(/^v/i, '').trim() : '') || '5.2.0';
+      const apiVer = typeof data.version === 'string' && data.version ? data.version.trim() : '';
+      const parseVer = (v) => v.split('.').map((n) => parseInt(n, 10) || 0);
+      const cmpVer = (a, b) => {
+        const pa = parseVer(a);
+        const pb = parseVer(b);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+          const diff = (pa[i] || 0) - (pb[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
+      };
+      const bestVer = apiVer && cmpVer(apiVer, pageVer) >= 0 ? apiVer : pageVer;
+      if (verEl) verEl.textContent = `v${bestVer}`;
       if (liveText) {
         const count = Number(data.onlinePlayers ?? 0);
-        liveText.textContent = count > 0 ? `${count} ÇEVRİMİÇİ` : 'V5.0 CANLI';
+        liveText.textContent = count > 0 ? `${count} ÇEVRİMİÇİ` : `V${bestVer} CANLI`;
       }
       return;
     } catch (_) {}
@@ -286,9 +299,7 @@ async function fetchLiveStats() {
 }
 
 async function upgradeDownloadLinks() {
-  const urls = location.hostname.endsWith('.run.app')
-    ? ['./version.json', VERSION_METADATA_URL]
-    : [VERSION_METADATA_URL, './version.json'];
+  const urls = ['./version.json', VERSION_METADATA_URL];
 
   for (const url of urls) {
     try {
@@ -317,16 +328,16 @@ async function upgradeDownloadLinks() {
         });
       }
 
-      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.1.1';
+      const verStr = typeof data.version === 'string' && data.version ? data.version : '5.2.0';
       const verEl = document.getElementById('stat-version');
       if (verEl && data.version) verEl.textContent = `v${data.version}`;
 
       const apkSize = typeof data.apkSizeMB === 'number' && data.apkSizeMB > 0
         ? `${data.apkSizeMB.toFixed(1)} MB`
-        : '94.4 MB';
+        : '94.0 MB';
       const winSize = typeof data.windowsSizeMB === 'number' && data.windowsSizeMB > 0
         ? `${data.windowsSizeMB.toFixed(1)} MB`
-        : '80.9 MB';
+        : '80.6 MB';
 
       if (typeof data.apkSizeMB === 'number' || typeof data.windowsSizeMB === 'number') {
         const heroMeta = document.getElementById('hero-meta-note');
