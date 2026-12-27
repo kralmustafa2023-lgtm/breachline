@@ -1,10 +1,15 @@
 {
-  "version": "4.0.0",
-  "versionCode": 4,
-  "apkName": "BREACHLINE_v4.0.apk",
-  "apkSizeBytes": 229941443,
-  "apkSizeMB": 219.3,
-  "downloadUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/latest",
-  "releaseUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/tag/v4.0.0",
+  "version": "5.2.0",
+  "versionCode": 9,
+  "apkName": "BREACHLINE_v5.2.0.apk",
+  "apkSizeBytes": 98599792,
+  "apkSizeMB": 94.0,
+  "downloadUrl": "https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.0.apk",
+  "windowsZipName": "BREACHLINE_v5.2.0_Windows.zip",
+  "windowsSizeBytes": 84539232,
+  "windowsSizeMB": 80.6,
+  "windowsDownloadUrl": "https://raw.githubusercontent.com/kralmustafa2023-lgtm/breachline/downloads/BREACHLINE_v5.2.0_Windows.zip",
+  "changelog": "v5.2.0: PUBG kalitesinde yeni ışıklandırma (ACES tonemap, gökyüzü ambient/IBL, bounce light, HDR glow, atmosferik sis); AQUA CQB (Havuz) haritasında ciddi FPS iyileştirmesi (optimize su shaderı, opak dış cam, occlusion culling, güvenli backface culling); anlık donmalar giderildi (ön yükleme, bot sync sınırı, aim assist throttle, BuyMenu önbellek); market ücretsiz olma hatası düzeltildi (TDM & Bomba İmha gerçek fiyatlar, eklenti uyumluluk kontrolü).",
+  "releaseUrl": "https://github.com/kralmustafa2023-lgtm/breachline/releases/tag/v5.2.0",
   "relayUrl": "wss://breachline-online-23nzxgq42a-nw.a.run.app/ws"
 }
